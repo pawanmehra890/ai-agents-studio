@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF RAG System - ChromaDB & Gemini Embeddings</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: #090d16;
+      color: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand span.badge {
+      font-size: 0.72rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      padding: 3px 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    nav a {
+      color: #94a3b8;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+
+    nav a:hover,
+    nav a.active {
+      color: #ffffff;
+      background: #1e293b;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1440px;
+      margin: 0 auto;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    /* Left: Knowledge Base & PDF Ingestion */
+    .kb-panel {
+      flex: 1;
+      min-width: 320px;
+      background: #111827;
+      border-radius: 16px;
+      border: 1px solid #1f2937;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .panel-header {
+      padding: 14px 20px;
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-header h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-reset {
+      background: transparent;
+      border: 1px solid #ef4444;
+      color: #ef4444;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-reset:hover {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    .dropzone {
+      margin: 16px;
+      border: 2px dashed #334155;
+      border-radius: 12px;
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      background: #0d1322;
+      transition: all 0.2s;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .dropzone-icon {
+      font-size: 2.2rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .dropzone h3 {
+      font-size: 0.92rem;
+      color: #f1f5f9;
+      margin-bottom: 4px;
+    }
+
+    .dropzone p {
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    /* Indexing Progress Indicator */
+    .progress-box {
+      display: none;
+      margin: 0 16px 14px 16px;
+      background: #0f172a;
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+    }
+
+    .progress-box.active {
+      display: block;
+    }
+
+    .progress-title {
+      color: #38bdf8;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #38bdf8;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Documents List */
+    .docs-section {
+      flex: 1;
+      padding: 0 16px 16px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .docs-section h4 {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .doc-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .doc-info h5 {
+      font-size: 0.88rem;
+      color: #f1f5f9;
+      margin-bottom: 3px;
+      word-break: break-all;
+    }
+
+    .doc-info span {
+      font-size: 0.75rem;
+      color: #38bdf8;
+    }
+
+    /* Right: Q&A Chat Panel */
+    .chat-panel {
+      flex: 2;
+      min-width: 320px;
+      background: #111827;
+      border-radius: 16px;
+      border: 1px solid #1f2937;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .messages-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 400px;
+    }
+
+    .message {
+      max-width: 85%;
+      padding: 14px 18px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: 0.95rem;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: #2563eb;
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.bot {
+      align-self: flex-start;
+      background: #1e293b;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+      border-bottom-left-radius: 4px;
+    }
+
+    /* Source Citation Cards */
+    .sources-container {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #334155;
+    }
+
+    .sources-summary {
+      font-size: 0.78rem;
+      color: #38bdf8;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+      padding: 4px 8px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+
+    .sources-summary:hover {
+      background: rgba(56, 189, 248, 0.2);
+    }
+
+    .sources-list {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .source-chip {
+      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .source-chip:hover {
+      border-color: #38bdf8;
+      background: #182234;
+    }
+
+    .source-header {
+      display: flex;
+      justify-content: space-between;
+      color: #94a3b8;
+      font-size: 0.72rem;
+      margin-bottom: 2px;
+    }
+
+    .source-snippet {
+      font-style: italic;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+    }
+
+    /* Input area */
+    .input-area {
+      padding: 14px 16px;
+      background: #0f172a;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      gap: 10px;
+    }
+
+    .input-area input {
+      flex: 1;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      outline: none;
+      font-size: 0.95rem;
+    }
+
+    .input-area input:focus {
+      border-color: #38bdf8;
+    }
+
+    .btn-ask {
+      background: #0284c7;
+      color: #fff;
+      font-weight: 600;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-ask:hover {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+
+    .btn-ask:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="brand">
+      <h1>📚 PDF RAG Knowledge Engine</h1>
+      <span class="badge">ChromaDB + Gemini 3072D Embeddings</span>
+    </div>
+    <nav>
+      <a href="/">💬 AI Chatbot</a>
+      <a href="/detector.html">🎯 Live Object Detector</a>
+      <a href="/robot.html">🤖 Robotic Arm Game</a>
+      <a href="/rag.html" class="active">📚 PDF RAG Engine</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Left: PDF Ingestion Panel -->
+    <div class="kb-panel">
+      <div class="panel-header">
+        <h2>Vector Knowledge Base</h2>
+        <button class="btn-reset" id="reset-btn" title="Clear all indexed documents">🗑️ Clear Index</button>
+      </div>
+
+      <!-- Dropzone -->
+      <div class="dropzone" id="dropzone">
+        <span class="dropzone-icon">📄</span>
+        <h3>Drop PDF Document Here</h3>
+        <p>or click to select file from computer</p>
+        <input type="file" id="pdf-input" accept="application/pdf" style="display: none;" />
+      </div>
+
+      <!-- Indexing progress status -->
+      <div class="progress-box" id="progress-box">
+        <div class="progress-title">
+          <div class="spinner"></div>
+          <span id="progress-text">Extracting text & computing embeddings...</span>
+        </div>
+        <p style="color: #94a3b8; font-size: 0.75rem;">
+          Splitting into 600-char chunks and storing 3072D vectors in ChromaDB store.
+        </p>
+      </div>
+
+      <!-- Indexed Docs List -->
+      <div class="docs-section">
+        <h4>Indexed Documents (<span id="docs-count">0</span>)</h4>
+        <div id="docs-list">
+          <p style="color: #64748b; font-size: 0.8rem;">No PDF uploaded yet.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: RAG Q&A Chat Panel -->
+    <div class="chat-panel">
+      <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h2>Document Q&A</h2>
+          <small style="color: #94a3b8;">Direct grounded answers from your document</small>
+        </div>
+        <label
+          style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #94a3b8; cursor: pointer; background: #1e293b; padding: 6px 10px; border-radius: 8px; border: 1px solid #334155;">
+          <input type="checkbox" id="show-sources-toggle" style="accent-color: #38bdf8; cursor: pointer;" />
+          <span>🔍 Show Source Chunks</span>
+        </label>
+      </div>
+
+      <div class="messages-area" id="messages">
+        <div class="message bot">
+          Welcome to the <b>PDF RAG Knowledge Engine</b>!
+          <br /><br />
+          1. Upload any PDF on the left panel (resume, financial report, research paper, manual).<br />
+          2. Ask any question below — Gemini will retrieve the most semantically relevant paragraphs and ground its
+          answer strictly with <b>Source Citations</b>!
+        </div>
+      </div>
+
+      <form class="input-area" id="query-form">
+        <input type="text" id="query-input" placeholder="Ask a question about your uploaded document..."
+          autocomplete="off" required />
+        <button type="submit" class="btn-ask" id="ask-btn">Ask Document</button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const pdfInput = document.getElementById('pdf-input');
+    const progressBox = document.getElementById('progress-box');
+    const progressText = document.getElementById('progress-text');
+    const docsList = document.getElementById('docs-list');
+    const docsCount = document.getElementById('docs-count');
+    const resetBtn = document.getElementById('reset-btn');
+
+    const queryForm = document.getElementById('query-form');
+    const queryInput = document.getElementById('query-input');
+    const askBtn = document.getElementById('ask-btn');
+    const messages = document.getElementById('messages');
+
+    // 1. Fetch & Render Document List
+    async function loadDocuments() {
+      try {
+        const res = await fetch('/api/rag/documents');
+        const data = await res.json();
+        docsCount.textContent = data.documents.length;
+
+        if (data.documents.length === 0) {
+          docsList.innerHTML = '<p style="color: #64748b; font-size: 0.8rem;">No PDF uploaded yet.</p>';
+          return;
+        }
+
+        docsList.innerHTML = data.documents.map(doc => `
+          <div class="doc-card">
+            <div class="doc-info">
+              <h5>📄 ${doc.filename}</h5>
+              <span>${doc.chunks} chunks stored (${doc.totalPages} pages)</span>
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        console.error('Failed to load documents:', e);
+      }
+    }
+    loadDocuments();
+
+    // 2. Dropzone events
+    dropzone.addEventListener('click', () => pdfInput.click());
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length > 0) {
+        handlePdfUpload(e.dataTransfer.files[0]);
+      }
+    });
+
+    pdfInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handlePdfUpload(e.target.files[0]);
+      }
+    });
+
+    // 3. Upload & Index PDF
+    async function handlePdfUpload(file) {
+      if (file.type !== 'application/pdf') {
+        alert('Please upload a valid PDF file.');
+        return;
+      }
+
+      progressBox.classList.add('active');
+      progressText.textContent = `Parsing "${file.name}" & computing 3072D embeddings...`;
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64Data = reader.result.split(',')[1];
+        try {
+          const res = await fetch('/api/rag/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              filename: file.name,
+              base64Data: base64Data
+            })
+          });
+
+          const data = await res.json();
+          progressBox.classList.remove('active');
+
+          if (data.error) {
+            alert('Indexing error: ' + data.error);
+          } else {
+            addMessage(`✅ Successfully indexed <b>${data.filename}</b> into vector database (${data.totalChunks} chunks across ${data.totalPages} pages). You can now ask questions about it!`, 'bot');
+            loadDocuments();
+          }
+        } catch (err) {
+          progressBox.classList.remove('active');
+          alert('Network upload failed: ' + err.message);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 4. Reset Index
+    resetBtn.addEventListener('click', async () => {
+      if (!confirm('Are you sure you want to clear the vector database?')) return;
+      try {
+        await fetch('/api/rag/reset', { method: 'POST' });
+        loadDocuments();
+        addMessage('🗑️ Vector database cleared. Please upload a new PDF to query.', 'bot');
+      } catch (err) {
+        alert('Failed to reset: ' + err.message);
+      }
+    });
+
+    function addMessage(htmlContent, role) {
+      const msg = document.createElement('div');
+      msg.className = `message ${role}`;
+      msg.innerHTML = htmlContent;
+      messages.appendChild(msg);
+      messages.scrollTop = messages.scrollHeight;
+      return msg;
+    }
+
+    // 5. Query RAG System
+    queryForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const query = queryInput.value.trim();
+      if (!query) return;
+
+      addMessage(query, 'user');
+      queryInput.value = '';
+      askBtn.disabled = true;
+
+      const loadingMsg = addMessage('🔍 Retrieving semantically matching chunks from ChromaDB & synthesizing answer...', 'bot');
+
+      try {
+        const res = await fetch('/api/rag/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query, topK: 3 })
+        });
+
+        const data = await res.json();
+        loadingMsg.remove();
+
+        if (data.error) {
+          addMessage('Error: ' + data.error, 'bot');
+          return;
+        }
+
+        // Render Answer with Source Citations
+        let botHtml = `<div>${data.answer.replace(/\n/g, '<br/>')}</div>`;
+
+        const showSources = document.getElementById('show-sources-toggle')?.checked;
+        if (showSources && data.sources && data.sources.length > 0) {
+          botHtml += `
+            <details class="sources-container" open>
+              <summary class="sources-summary">📌 View ${data.sources.length} Retrieved Sources</summary>
+              <div class="sources-list">
+                ${data.sources.map(s => `
+                  <div class="source-chip">
+                    <div class="source-header">
+                      <span><b>Source #${s.id}</b>: ${s.filename} (Chunk #${s.chunkIndex})</span>
+                      <span style="color: #38bdf8;">Similarity: ${s.similarity}%</span>
+                    </div>
+                    <div class="source-snippet">"${s.snippet}"</div>
+                  </div>
+                `).join('')}
+              </div>
+            </details>
+          `;
+        }
+
+        addMessage(botHtml, 'bot');
+      } catch (err) {
+        loadingMsg.remove();
+        addMessage('Query error: ' + err.message, 'bot');
+      } finally {
+        askBtn.disabled = false;
+        queryInput.focus();
+      }
+    });
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autonomous AI Robotic Arm Simulator - Gemini Agent</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      background: #090d16;
+      color: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand span.badge {
+      font-size: 0.72rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      padding: 3px 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    nav a {
+      color: #94a3b8;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+    nav a:hover, nav a.active {
+      color: #ffffff;
+      background: #1e293b;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1440px;
+      margin: 0 auto;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    /* Left: Simulation Canvas Panel */
+    .sim-panel {
+      flex: 2;
+      min-width: 320px;
+      background: #111827;
+      border-radius: 16px;
+      border: 1px solid #1f2937;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      background: #030712;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 480px;
+      background: #0a0f1d;
+      cursor: crosshair;
+    }
+    .canvas-overlay-badges {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .hint-badge {
+      background: rgba(15, 23, 42, 0.85);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      border: 1px solid #334155;
+    }
+    .speed-ctrl-wrapper {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+    .speed-btn {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.72rem;
+    }
+    .speed-btn.active {
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: bold;
+    }
+
+    /* AI Reasoning Box */
+    .reasoning-box {
+      background: #0f172a;
+      border-top: 1px solid #1e293b;
+      padding: 12px 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      border-left: 4px solid #38bdf8;
+    }
+    .reasoning-box strong {
+      color: #38bdf8;
+      white-space: nowrap;
+    }
+
+    /* Command Bar */
+    .command-bar {
+      padding: 14px 20px;
+      background: #0f172a;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .chips-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #38bdf8;
+      font-size: 0.8rem;
+      padding: 5px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .chip:hover {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .mic-btn {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #f1f5f9;
+      padding: 11px 15px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mic-btn:hover { background: #334155; }
+    .mic-btn.listening {
+      background: #ef4444;
+      border-color: #f87171;
+      animation: pulseMic 1s infinite alternate;
+    }
+    @keyframes pulseMic {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.08); }
+    }
+    .input-row input {
+      flex: 1;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      outline: none;
+      font-size: 0.95rem;
+    }
+    .input-row input:focus { border-color: #38bdf8; }
+    .btn-exec {
+      background: #0284c7;
+      color: #fff;
+      font-weight: 600;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-exec:hover { background: #38bdf8; color: #0f172a; }
+    .btn-exec:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Right: Hardware Console Panel */
+    .console-panel {
+      flex: 1;
+      min-width: 320px;
+      background: #111827;
+      border-radius: 16px;
+      border: 1px solid #1f2937;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .panel-header {
+      padding: 14px 20px;
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .panel-header h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-export-py {
+      background: #1e293b;
+      border: 1px solid #38bdf8;
+      color: #38bdf8;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn-export-py:hover {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: inline-block;
+    }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 14px 16px;
+      background: #182234;
+      border-bottom: 1px solid #1e293b;
+    }
+    .telemetry-item {
+      background: #0f172a;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+    }
+    .telemetry-item span {
+      display: block;
+      font-size: 0.72rem;
+      color: #94a3b8;
+    }
+    .telemetry-item strong {
+      font-size: 0.95rem;
+      color: #38bdf8;
+      font-family: monospace;
+    }
+
+    .terminal-logs {
+      flex: 1;
+      background: #030712;
+      padding: 14px;
+      font-family: "SF Mono", Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      color: #22c55e;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 250px;
+    }
+    .log-entry { line-height: 1.4; word-break: break-all; }
+    .log-entry.info { color: #38bdf8; }
+    .log-entry.hardware { color: #eab308; }
+    .log-entry.success { color: #22c55e; }
+    .log-entry.error { color: #ef4444; }
+
+    /* Python Export Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-content {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    }
+    .modal-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 { font-size: 1rem; color: #38bdf8; }
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .modal-body pre {
+      background: #030712;
+      padding: 14px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #38bdf8;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>🤖 Autonomous Robotic Arm Simulator</h1>
+      <span class="badge">VLA Tool Calling</span>
+    </div>
+    <nav>
+      <a href="/">💬 AI Chatbot</a>
+      <a href="/detector.html">🎯 Live Object Detector</a>
+      <a href="/robot.html" class="active">🤖 Robotic Arm Game</a>
+      <a href="/rag.html">📚 PDF RAG Engine</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Simulator Panel -->
+    <div class="sim-panel">
+      <div class="canvas-container">
+        <canvas id="simCanvas" width="800" height="480"></canvas>
+        <div class="canvas-overlay-badges">
+          <div class="hint-badge">🎮 Drag blocks on table or give voice/text commands!</div>
+          <div class="speed-ctrl-wrapper">
+            <span>Speed:</span>
+            <button class="speed-btn" onclick="setSpeed(0.5, this)">0.5x</button>
+            <button class="speed-btn active" onclick="setSpeed(1, this)">1x</button>
+            <button class="speed-btn" onclick="setSpeed(2, this)">2x Turbo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Chain-of-Thought Reasoning Box -->
+      <div class="reasoning-box">
+        <strong>🧠 AI Plan:</strong>
+        <span id="reasoning-text">Ready for instructions. Type command or use speech below to see model reasoning.</span>
+      </div>
+
+      <!-- Command Bar -->
+      <div class="command-bar">
+        <!-- Quick command chips -->
+        <div class="chips-row">
+          <span class="chip" onclick="setCommand('Pick up the red cube and put it in the blue box')">📦 Put Red in Box</span>
+          <span class="chip" onclick="setCommand('Grab the gold coin and place it in the blue box')">🪙 Put Gold in Box</span>
+          <span class="chip" onclick="setCommand('Stack the green block on the red block')">🧱 Stack Green on Red</span>
+          <span class="chip" onclick="resetScene()">🔄 Reset Scene</span>
+        </div>
+
+        <form class="input-row" id="command-form">
+          <button type="button" class="mic-btn" id="mic-btn" title="Voice Command (Speak to Robot)">🎙️</button>
+          <input
+            type="text"
+            id="cmd-input"
+            placeholder="Type or speak command: 'Pick up red block and put it in the box'..."
+            autocomplete="off"
+            required
+          />
+          <button type="submit" class="btn-exec" id="exec-btn">
+            <span>⚡ Execute</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Hardware Console Panel -->
+    <div class="console-panel">
+      <div class="panel-header">
+        <h2><span class="status-dot"></span> Hardware Telemetry</h2>
+        <button type="button" class="btn-export-py" id="open-py-btn">🐍 Export Python Hardware Code</button>
+      </div>
+
+      <div class="telemetry-grid">
+        <div class="telemetry-item">
+          <span>END EFFECTOR (X, Y)</span>
+          <strong id="telem-pos">X: 400, Y: 180</strong>
+        </div>
+        <div class="telemetry-item">
+          <span>ELEVATION (HIGH)</span>
+          <strong id="telem-high">YES (Above table)</strong>
+        </div>
+        <div class="telemetry-item">
+          <span>GRIPPER CLAW</span>
+          <strong id="telem-gripper">OPENED</strong>
+        </div>
+        <div class="telemetry-item">
+          <span>ATTACHED OBJECT</span>
+          <strong id="telem-attached">NONE</strong>
+        </div>
+      </div>
+
+      <div class="terminal-logs" id="terminal-logs">
+        <div class="log-entry info">System initialized. Connected to Mock Robotic Controller.</div>
+        <div class="log-entry info">Origin at X: 400, Y: 60. Barrier Obstacle at X: 480.</div>
+        <div class="log-entry info">Functions registered: move(x, y, high), setGripperState(opened).</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Python Export Modal -->
+  <div class="modal-overlay" id="py-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🐍 Hardware Python Execution Script</h3>
+        <button class="speed-btn" onclick="closePyModal()">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 10px;">
+          This code can be executed on a Raspberry Pi, Arduino, or ROS2 node connected to a physical robotic arm:
+        </p>
+        <pre id="py-code-output"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const cmdForm = document.getElementById('command-form');
+    const cmdInput = document.getElementById('cmd-input');
+    const execBtn = document.getElementById('exec-btn');
+    const micBtn = document.getElementById('mic-btn');
+    const terminal = document.getElementById('terminal-logs');
+    const reasoningText = document.getElementById('reasoning-text');
+
+    // Telemetry DOM
+    const telemPos = document.getElementById('telem-pos');
+    const telemHigh = document.getElementById('telem-high');
+    const telemGripper = document.getElementById('telem-gripper');
+    const telemAttached = document.getElementById('telem-attached');
+
+    // Python Modal DOM
+    const pyModal = document.getElementById('py-modal');
+    const openPyBtn = document.getElementById('open-py-btn');
+    const pyCodeOutput = document.getElementById('py-code-output');
+
+    let simSpeedMultiplier = 1;
+    let executedActionHistory = [];
+
+    function setSpeed(speed, btn) {
+      simSpeedMultiplier = speed;
+      document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // --- Robot State ---
+    const robotBase = { x: 400, y: 60 };
+    let robotArm = {
+      x: 400,
+      y: 180,
+      high: true,
+      gripperOpened: true,
+      attachedObject: null,
+      fingerAngle: 0.35
+    };
+
+    // --- Scene Objects on Table ---
+    let sceneObjects = [];
+    const obstacleWall = { x: 490, y: 340, width: 22, height: 70 }; // Obstacle Barrier
+
+    function initSceneObjects() {
+      sceneObjects = [
+        { id: 'red_cube', name: 'red cube', color: '#ef4444', x: 180, y: 390, width: 34, height: 34, type: 'block' },
+        { id: 'green_cube', name: 'green block', color: '#22c55e', x: 280, y: 390, width: 34, height: 34, type: 'block' },
+        { id: 'gold_coin', name: 'gold coin', color: '#eab308', x: 380, y: 395, width: 28, height: 28, type: 'circle' },
+        { id: 'blue_basket', name: 'blue box', color: '#2563eb', x: 650, y: 380, width: 90, height: 50, type: 'basket' }
+      ];
+      robotArm.attachedObject = null;
+    }
+    initSceneObjects();
+
+    function logTerminal(text, type = 'hardware') {
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      entry.textContent = text;
+      terminal.appendChild(entry);
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    function setCommand(cmd) {
+      cmdInput.value = cmd;
+      cmdInput.focus();
+    }
+
+    function resetScene() {
+      initSceneObjects();
+      robotArm.x = 400;
+      robotArm.y = 180;
+      robotArm.high = true;
+      robotArm.gripperOpened = true;
+      robotArm.fingerAngle = 0.35;
+      updateTelemetry();
+      reasoningText.textContent = 'Scene reset to default position.';
+      logTerminal('🔄 Scene and Robot Arm reset to initial state.', 'info');
+    }
+
+    // --- Voice Command Support (Web Speech API) ---
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const recognizer = new SpeechRecognition();
+      recognizer.continuous = false;
+      recognizer.interimResults = false;
+      recognizer.lang = 'en-US';
+
+      recognizer.onstart = () => {
+        micBtn.classList.add('listening');
+        cmdInput.placeholder = '🎙️ Listening... Speak now!';
+      };
+
+      recognizer.onresult = (event) => {
+        const spokenText = event.results[0][0].transcript;
+        cmdInput.value = spokenText;
+        cmdForm.dispatchEvent(new Event('submit'));
+      };
+
+      recognizer.onend = () => {
+        micBtn.classList.remove('listening');
+        cmdInput.placeholder = "Type or speak command: 'Pick up red block and put it in the box'...";
+      };
+
+      recognizer.onerror = () => {
+        micBtn.classList.remove('listening');
+      };
+
+      micBtn.addEventListener('click', () => {
+        try { recognizer.start(); } catch (e) { recognizer.stop(); }
+      });
+    } else {
+      micBtn.style.display = 'none'; // Speech not supported in browser
+    }
+
+    // --- 2-Link Inverse Kinematics ---
+    function solveArmJoints(targetX, targetY) {
+      const dx = targetX - robotBase.x;
+      const dy = targetY - robotBase.y;
+      const dist = Math.hypot(dx, dy);
+
+      const L1 = 180;
+      const L2 = 180;
+      const d = Math.min(dist, L1 + L2 - 5);
+
+      const angleToTarget = Math.atan2(dy, dx);
+      const cosAngle1 = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d);
+      const angle1Offset = Math.acos(Math.max(-1, Math.min(1, cosAngle1)));
+
+      const shoulderAngle = angleToTarget + angle1Offset;
+      const elbowX = robotBase.x + L1 * Math.cos(shoulderAngle);
+      const elbowY = robotBase.y + L1 * Math.sin(shoulderAngle);
+
+      return { elbowX, elbowY };
+    }
+
+    // --- Draw Simulator Scene ---
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Table Surface (Y = 405)
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 405, canvas.width, 75);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, 405, canvas.width, 4);
+
+      // Table floor grid lines
+      ctx.strokeStyle = '#273549';
+      ctx.lineWidth = 1;
+      for (let x = 40; x < canvas.width; x += 60) {
+        ctx.beginPath();
+        ctx.moveTo(x, 409);
+        ctx.lineTo(x - 20, 480);
+        ctx.stroke();
+      }
+
+      // 2. Obstacle Barrier Wall (Demonstrates why high: true is required!)
+      ctx.fillStyle = '#f97316';
+      ctx.strokeStyle = '#ea580c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(obstacleWall.x - obstacleWall.width/2, obstacleWall.y - obstacleWall.height/2, obstacleWall.width, obstacleWall.height, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Barrier stripes
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('BARRIER', obstacleWall.x - 20, obstacleWall.y - 10);
+
+      // 3. Scene Objects on Table
+      sceneObjects.forEach(obj => {
+        ctx.save();
+        if (obj.type === 'basket') {
+          ctx.fillStyle = 'rgba(37, 99, 235, 0.25)';
+          ctx.strokeStyle = obj.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(obj.x - obj.width / 2, obj.y - obj.height / 2, obj.width, obj.height, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 11px -apple-system, sans-serif';
+          ctx.fillText('BLUE BOX', obj.x - 26, obj.y + 5);
+        } else if (obj.type === 'circle') {
+          ctx.fillStyle = obj.color;
+          ctx.beginPath();
+          ctx.arc(obj.x, obj.y, obj.width / 2, 0, 2 * Math.PI);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = obj.color;
+          ctx.beginPath();
+          ctx.roundRect(obj.x - obj.width / 2, obj.y - obj.height / 2, obj.width, obj.height, 6);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+
+      // 4. Robotic Arm
+      const { elbowX, elbowY } = solveArmJoints(robotArm.x, robotArm.y);
+
+      // Gantry Base
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(robotBase.x - 40, robotBase.y - 30, 80, 30);
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(robotBase.x - 40, robotBase.y - 30, 80, 30);
+
+      // Link 1
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(robotBase.x, robotBase.y);
+      ctx.lineTo(elbowX, elbowY);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(robotBase.x, robotBase.y);
+      ctx.lineTo(elbowX, elbowY);
+      ctx.stroke();
+
+      // Link 2
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(elbowX, elbowY);
+      ctx.lineTo(robotArm.x, robotArm.y);
+      ctx.stroke();
+
+      // Joints
+      function drawJoint(x, y, r) {
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      }
+      drawJoint(robotBase.x, robotBase.y, 10);
+      drawJoint(elbowX, elbowY, 8);
+      drawJoint(robotArm.x, robotArm.y, 7);
+
+      // Claws
+      const clawLen = 22;
+      const openAngle = robotArm.fingerAngle;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(robotArm.x, robotArm.y);
+      ctx.lineTo(robotArm.x - clawLen * Math.sin(openAngle), robotArm.y + clawLen * Math.cos(openAngle));
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(robotArm.x, robotArm.y);
+      ctx.lineTo(robotArm.x + clawLen * Math.sin(openAngle), robotArm.y + clawLen * Math.cos(openAngle));
+      ctx.stroke();
+
+      // Altitude Ring
+      if (robotArm.high) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+        ctx.beginPath();
+        ctx.arc(robotArm.x, robotArm.y + 26, 12, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+
+    function updateTelemetry() {
+      telemPos.textContent = `X: ${Math.round(robotArm.x)}, Y: ${Math.round(robotArm.y)}`;
+      telemHigh.textContent = robotArm.high ? 'YES (Above table)' : 'NO (Table level)';
+      telemGripper.textContent = robotArm.gripperOpened ? 'OPENED' : 'CLOSED';
+      telemAttached.textContent = robotArm.attachedObject ? robotArm.attachedObject.name : 'NONE';
+    }
+
+    // --- Motion Engine ---
+    async function animateMove(targetX, targetY, high) {
+      logTerminal(`Mock Robot: Moving to coordinates: ${targetX}, ${targetY}, ${high ? 'high above table' : 'down at table level'}`);
+      
+      const startX = robotArm.x;
+      const startY = robotArm.y;
+      robotArm.high = high;
+
+      const duration = 650 / simSpeedMultiplier;
+      const startTime = performance.now();
+
+      return new Promise(resolve => {
+        function step(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(1, elapsed / duration);
+          const ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
+
+          robotArm.x = startX + (targetX - startX) * ease;
+          robotArm.y = startY + (targetY - startY) * ease;
+
+          if (robotArm.attachedObject) {
+            robotArm.attachedObject.x = robotArm.x;
+            robotArm.attachedObject.y = robotArm.y + 24;
+          }
+
+          updateTelemetry();
+
+          if (progress < 1) {
+            requestAnimationFrame(step);
+          } else {
+            resolve();
+          }
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    async function animateGripper(opened) {
+      logTerminal(`Mock Robot: ${opened ? 'Opening gripper' : 'Closing gripper'}`);
+      robotArm.gripperOpened = opened;
+      const targetAngle = opened ? 0.45 : 0.15;
+      const startAngle = robotArm.fingerAngle;
+
+      const duration = 250 / simSpeedMultiplier;
+      const startTime = performance.now();
+
+      return new Promise(resolve => {
+        function step(now) {
+          const progress = Math.min(1, (now - startTime) / duration);
+          robotArm.fingerAngle = startAngle + (targetAngle - startAngle) * progress;
+
+          if (progress < 1) {
+            requestAnimationFrame(step);
+          } else {
+            if (!opened) {
+              const nearObj = sceneObjects.find(o => 
+                o.type !== 'basket' &&
+                Math.hypot(o.x - robotArm.x, o.y - (robotArm.y + 20)) < 35
+              );
+              if (nearObj) {
+                robotArm.attachedObject = nearObj;
+                logTerminal(`✓ Gripper clamped: [${nearObj.name}]`, 'success');
+              }
+            } else {
+              if (robotArm.attachedObject) {
+                logTerminal(`✓ Released [${robotArm.attachedObject.name}] at (${Math.round(robotArm.x)}, ${Math.round(robotArm.y)})`, 'info');
+                robotArm.attachedObject = null;
+              }
+            }
+            updateTelemetry();
+            resolve();
+          }
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    // --- Command Submission ---
+    cmdForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const command = cmdInput.value.trim();
+      if (!command) return;
+
+      execBtn.disabled = true;
+      reasoningText.textContent = '🧠 Analyzing scene & planning obstacle-free trajectory...';
+      logTerminal(`\nUser Command: "${command}"`, 'info');
+
+      try {
+        const res = await fetch('/api/robot/plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            command: command,
+            sceneObjects: sceneObjects
+          })
+        });
+
+        const data = await res.json();
+        const actions = data.actions || [];
+        executedActionHistory = actions;
+
+        if (data.reasoning) {
+          reasoningText.textContent = data.reasoning;
+        }
+
+        if (actions.length === 0) {
+          logTerminal('AI produced no tool calls for this command.', 'error');
+          return;
+        }
+
+        logTerminal(`Plan approved! Executing ${actions.length} kinematic steps:`, 'success');
+
+        for (let i = 0; i < actions.length; i++) {
+          const act = actions[i];
+          if (act.name === 'move') {
+            await animateMove(act.args.x, act.args.y, act.args.high);
+          } else if (act.name === 'setGripperState') {
+            await animateGripper(act.args.opened);
+          }
+          await new Promise(r => setTimeout(r, 120 / simSpeedMultiplier));
+        }
+
+        logTerminal('🎯 Trajectory complete!', 'success');
+      } catch (err) {
+        logTerminal('Execution Error: ' + err.message, 'error');
+      } finally {
+        execBtn.disabled = false;
+      }
+    });
+
+    // --- Python Export Modal Logic ---
+    openPyBtn.addEventListener('click', () => {
+      const actionsToExport = executedActionHistory.length > 0 ? executedActionHistory : [
+        { name: 'move', args: { x: 180, y: 390, high: true } },
+        { name: 'setGripperState', args: { opened: true } },
+        { name: 'move', args: { x: 180, y: 390, high: false } },
+        { name: 'setGripperState', args: { opened: false } },
+        { name: 'move', args: { x: 180, y: 390, high: true } },
+        { name: 'move', args: { x: 650, y: 380, high: true } },
+        { name: 'setGripperState', args: { opened: true } }
+      ];
+
+      const script = `# ========================================================
+# Autonomous Robotic Arm Hardware Execution Script
+# Generated by Google Gemini VLA Agent Planner
+# ========================================================
+import time
+
+def move(x: int, y: int, high: bool):
+    elevation = "high above table (clearing obstacles)" if high else "down at table level"
+    print(f"[HARDWARE] Moving motors to X={x}, Y={y}, {elevation}")
+    # In real hardware: ser.write(f"G0 X{x} Y{y} Z{100 if high else 10}\\n".encode())
+    time.sleep(0.5)
+
+def setGripperState(opened: bool):
+    action = "Opening gripper claws" if opened else "Closing gripper claws"
+    print(f"[HARDWARE] Servo Gripper: {action}")
+    # In real hardware: pwm_servo.set_angle(120 if opened else 30)
+    time.sleep(0.3)
+
+def execute_trajectory():
+    print("🚀 Starting robotic trajectory execution...")
+${actionsToExport.map(a => {
+  if (a.name === 'move') return `    move(x=${a.args.x}, y=${a.args.y}, high=${a.args.high ? 'True' : 'False'})`;
+  return `    setGripperState(opened=${a.args.opened ? 'True' : 'False'})`;
+}).join('\n')}
+    print("✅ Hardware execution completed successfully!")
+
+if __name__ == '__main__':
+    execute_trajectory()
+`;
+
+      pyCodeOutput.textContent = script;
+      pyModal.classList.add('active');
+    });
+
+    function closePyModal() {
+      pyModal.classList.remove('active');
+    }
+
+    // --- Drag and Drop Objects ---
+    let draggedObj = null;
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+      draggedObj = sceneObjects.find(o => Math.hypot(o.x - mx, o.y - my) < 30);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!draggedObj) return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+      draggedObj.x = Math.max(50, Math.min(canvas.width - 50, mx));
+      draggedObj.y = Math.max(250, Math.min(400, my));
+    });
+    window.addEventListener('mouseup', () => { draggedObj = null; });
+  </script>
+</body>
+</html>

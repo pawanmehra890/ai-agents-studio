@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live AI Continuous Object & Product Detector</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: #090d16;
+      color: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand span.badge {
+      font-size: 0.72rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      padding: 3px 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    nav a {
+      color: #94a3b8;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+
+    nav a:hover,
+    nav a.active {
+      color: #ffffff;
+      background: #1e293b;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1300px;
+      margin: 0 auto;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    /* Left: Camera Viewport */
+    .viewport-panel {
+      flex: 2;
+      min-width: 320px;
+      background: #111827;
+      border-radius: 16px;
+      border: 1px solid #1f2937;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .viewport-container {
+      position: relative;
+      width: 100%;
+      background: #000;
+      min-height: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    video,
+    #captured-image {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    #captured-image {
+      display: none;
+    }
+
+    #overlay-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* Radar scan bar animation */
+    .radar-line {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #3b82f6, transparent);
+      box-shadow: 0 0 15px #38bdf8;
+      animation: scanSweep 2s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    .radar-line.active {
+      display: block;
+    }
+
+    @keyframes scanSweep {
+      0% {
+        top: 4%;
+      }
+
+      100% {
+        top: 96%;
+      }
+    }
+
+    /* Camera controls bar */
+    .controls-bar {
+      padding: 16px 20px;
+      background: #0f172a;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #0284c7;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+
+    .btn-secondary {
+      background: #1e293b;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+    }
+
+    .btn-secondary:hover {
+      background: #334155;
+    }
+
+    .btn-live {
+      background: #15803d;
+      color: #ffffff;
+      border: 1px solid #22c55e;
+      position: relative;
+    }
+
+    .btn-live:hover {
+      background: #16a34a;
+    }
+
+    .btn-live.active {
+      background: #dc2626;
+      border-color: #ef4444;
+      animation: pulseLive 1.5s infinite;
+    }
+
+    @keyframes pulseLive {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5);
+      }
+
+      50% {
+        box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+      }
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Right: Detection Results Panel */
+    .results-panel {
+      flex: 1;
+      min-width: 300px;
+      background: #111827;
+      border-radius: 16px;
+      border: 1px solid #1f2937;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .panel-header {
+      padding: 16px 20px;
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-header h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .items-count {
+      background: #38bdf8;
+      color: #0f172a;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+
+    .results-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #64748b;
+      margin: auto;
+      padding: 40px 20px;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    .product-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color 0.2s, transform 0.1s;
+    }
+
+    .product-card:hover {
+      border-color: #38bdf8;
+      transform: translateX(4px);
+    }
+
+    .product-info h3 {
+      font-size: 0.95rem;
+      color: #f1f5f9;
+      margin-bottom: 4px;
+      text-transform: capitalize;
+    }
+
+    .product-info span.coord {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      font-family: monospace;
+    }
+
+    .point-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+    }
+
+    /* Live status badge */
+    .live-status-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: #22c55e;
+      background: rgba(34, 197, 94, 0.12);
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      font-weight: 600;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: #22c55e;
+      border-radius: 50%;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: 0.3;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="brand">
+      <h1>📷 AI Live Object & Product Detector</h1>
+      <span class="badge">gemini-robotics-er-2-preview</span>
+    </div>
+    <nav>
+      <a href="/">💬 AI Chatbot</a>
+      <a href="/detector.html" class="active">🎯 Live Object Detector</a>
+      <a href="/robot.html">🤖 Robot Arm Game</a>
+      <a href="/rag.html">📚 PDF RAG Engine</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Viewport Panel -->
+    <div class="viewport-panel">
+      <div class="viewport-container" id="container">
+        <video id="webcam" autoplay playsinline></video>
+        <img id="captured-image" alt="Captured Frame" />
+        <canvas id="overlay-canvas"></canvas>
+        <div class="radar-line" id="radar-line"></div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="btn-group">
+          <button class="btn-primary" id="start-cam-btn">▶ Start Camera</button>
+          <button class="btn-secondary" id="stop-cam-btn" style="display: none;">⏹ Stop Camera</button>
+
+          <!-- LIVE Continuous Detection Toggle -->
+          <button class="btn-live" id="live-toggle-btn" disabled>
+            ⚡ Start Live Auto-Scan
+          </button>
+
+          <!-- Single snap alternative -->
+          <button class="btn-secondary" id="snap-btn" disabled>📸 Snap Once</button>
+
+          <input type="file" id="upload-input" accept="image/*" style="display: none;" />
+          <button class="btn-secondary" id="upload-btn">📁 Upload File</button>
+        </div>
+
+        <div class="live-status-pill" id="live-status-pill">
+          <span class="live-dot"></span>
+          <span>LIVE TRACKING ACTIVE</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Panel -->
+    <div class="results-panel">
+      <div class="panel-header">
+        <h2>Detected Products & Items</h2>
+        <span class="items-count" id="count-badge">0</span>
+      </div>
+
+      <div class="results-list" id="results-list">
+        <div class="empty-state" id="empty-state">
+          1. <b>Start Camera</b> button dabayein.<br />
+          2. <b>Start Live Auto-Scan</b> dabayein.<br />
+          3. Camera ke samne koi bhi cheez layein — AI bina click kiye use <b>live detect</b> karega!
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const video = document.getElementById('webcam');
+    const capturedImg = document.getElementById('captured-image');
+    const canvas = document.getElementById('overlay-canvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('container');
+    const radarLine = document.getElementById('radar-line');
+
+    const startCamBtn = document.getElementById('start-cam-btn');
+    const stopCamBtn = document.getElementById('stop-cam-btn');
+    const liveToggleBtn = document.getElementById('live-toggle-btn');
+    const snapBtn = document.getElementById('snap-btn');
+    const uploadBtn = document.getElementById('upload-btn');
+    const uploadInput = document.getElementById('upload-input');
+    const liveStatusPill = document.getElementById('live-status-pill');
+    const resultsList = document.getElementById('results-list');
+    const countBadge = document.getElementById('count-badge');
+    const emptyState = document.getElementById('empty-state');
+
+    let stream = null;
+    let detections = [];
+    let isLiveScanning = false;
+    let isRequestInProgress = false;
+    let liveTimer = null;
+
+    // Sync canvas resolution with actual video bounding container
+    function syncCanvas() {
+      const rect = container.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      drawDetections();
+    }
+    window.addEventListener('resize', syncCanvas);
+
+    // 1. Start Camera
+    startCamBtn.addEventListener('click', async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: 'environment',
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        });
+        video.srcObject = stream;
+        video.style.display = 'block';
+        capturedImg.style.display = 'none';
+
+        startCamBtn.style.display = 'none';
+        stopCamBtn.style.display = 'inline-flex';
+        liveToggleBtn.disabled = false;
+        snapBtn.disabled = false;
+
+        video.onloadedmetadata = () => {
+          syncCanvas();
+        };
+      } catch (err) {
+        alert('Camera access denied: ' + err.message);
+      }
+    });
+
+    // 2. Stop Camera
+    stopCamBtn.addEventListener('click', () => {
+      stopLiveScanning();
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+      video.srcObject = null;
+      startCamBtn.style.display = 'inline-flex';
+      stopCamBtn.style.display = 'none';
+      liveToggleBtn.disabled = true;
+      snapBtn.disabled = true;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    });
+
+    // 3. Toggle LIVE Continuous Auto-Detection Loop
+    liveToggleBtn.addEventListener('click', () => {
+      if (isLiveScanning) {
+        stopLiveScanning();
+      } else {
+        startLiveScanning();
+      }
+    });
+
+    function startLiveScanning() {
+      isLiveScanning = true;
+      liveToggleBtn.innerHTML = '⏹ Stop Live Auto-Scan';
+      liveToggleBtn.classList.add('active');
+      radarLine.classList.add('active');
+      liveStatusPill.style.display = 'inline-flex';
+
+      // Keep video playing continuously!
+      video.style.display = 'block';
+      capturedImg.style.display = 'none';
+
+      // Start continuous scanning loop
+      runContinuousLoop();
+    }
+
+    function stopLiveScanning() {
+      isLiveScanning = false;
+      if (liveTimer) clearTimeout(liveTimer);
+      liveTimer = null;
+      liveToggleBtn.innerHTML = '⚡ Start Live Auto-Scan';
+      liveToggleBtn.classList.remove('active');
+      radarLine.classList.remove('active');
+      liveStatusPill.style.display = 'none';
+    }
+
+    // Continuous loop: grabs current video frame, sends to Gemini, updates pins on top of live video!
+    async function runContinuousLoop() {
+      if (!isLiveScanning || !stream || !video.videoWidth) return;
+
+      if (!isRequestInProgress) {
+        isRequestInProgress = true;
+        await captureAndAnalyzeFrame();
+        isRequestInProgress = false;
+      }
+
+      // Schedule next scan after 1.2s delay to maintain smooth video and avoid API quota exhaustion
+      if (isLiveScanning) {
+        liveTimer = setTimeout(runContinuousLoop, 1200);
+      }
+    }
+
+    // 4. Capture current video frame as base64 without stopping video
+    async function captureAndAnalyzeFrame() {
+      if (!video.videoWidth || !video.videoHeight) return;
+
+      const tempCanvas = document.createElement('canvas');
+      // Scale down slightly for faster network transmission and instant response
+      const targetWidth = Math.min(640, video.videoWidth);
+      const targetHeight = Math.round((targetWidth / video.videoWidth) * video.videoHeight);
+      tempCanvas.width = targetWidth;
+      tempCanvas.height = targetHeight;
+
+      const tempCtx = tempCanvas.getContext('2d');
+      tempCtx.drawImage(video, 0, 0, targetWidth, targetHeight);
+
+      const dataUrl = tempCanvas.toDataURL('image/jpeg', 0.7);
+      const base64 = dataUrl.split(',')[1];
+
+      try {
+        const res = await fetch('/api/detect-objects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            image: { data: base64, mimeType: 'image/jpeg' }
+          })
+        });
+
+        const data = await res.json();
+        if (data.detections && Array.isArray(data.detections)) {
+          detections = data.detections;
+          renderResults();
+          drawDetections();
+        }
+      } catch (err) {
+        console.warn('Frame detection glitch:', err.message);
+      }
+    }
+
+    // Snap Once alternative
+    snapBtn.addEventListener('click', async () => {
+      stopLiveScanning();
+      await captureAndAnalyzeFrame();
+    });
+
+    // File Upload alternative
+    uploadBtn.addEventListener('click', () => uploadInput.click());
+    uploadInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      stopLiveScanning();
+      const reader = new FileReader();
+      reader.onload = () => {
+        video.style.display = 'none';
+        capturedImg.src = reader.result;
+        capturedImg.style.display = 'block';
+        capturedImg.onload = () => {
+          syncCanvas();
+          const base64 = reader.result.split(',')[1];
+          performUploadDetection(base64, file.type || 'image/jpeg');
+        };
+      };
+      reader.readAsDataURL(file);
+    });
+
+    async function performUploadDetection(base64, mimeType) {
+      try {
+        const res = await fetch('/api/detect-objects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            image: { data: base64, mimeType }
+          })
+        });
+        const data = await res.json();
+        detections = data.detections || [];
+        renderResults();
+        drawDetections();
+      } catch (err) {
+        alert('Detection error: ' + err.message);
+      }
+    }
+
+    // 5. Draw glowing animated pins & badges on the live overlay canvas
+    function drawDetections(highlightIdx = -1) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!detections || detections.length === 0) return;
+
+      detections.forEach((item, idx) => {
+        if (!item.point || item.point.length < 2) return;
+
+        // point is [y, x] normalized to 0-1000
+        const yNorm = item.point[0];
+        const xNorm = item.point[1];
+
+        const x = (xNorm / 1000) * canvas.width;
+        const y = (yNorm / 1000) * canvas.height;
+
+        const isHighlight = idx === highlightIdx;
+        const mainColor = isHighlight ? '#f59e0b' : '#38bdf8';
+
+        // Outer pulsing ring
+        ctx.beginPath();
+        ctx.arc(x, y, isHighlight ? 18 : 12, 0, 2 * Math.PI);
+        ctx.fillStyle = isHighlight ? 'rgba(245, 158, 11, 0.35)' : 'rgba(56, 189, 248, 0.25)';
+        ctx.fill();
+
+        // Inner solid pinpoint
+        ctx.beginPath();
+        ctx.arc(x, y, isHighlight ? 7 : 5, 0, 2 * Math.PI);
+        ctx.fillStyle = mainColor;
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Label Badge
+        const labelText = item.label || `Object ${idx + 1}`;
+        ctx.font = 'bold 12px -apple-system, sans-serif';
+        const textWidth = ctx.measureText(labelText).width;
+        const badgeWidth = textWidth + 18;
+        const badgeHeight = 24;
+
+        let badgeX = x - badgeWidth / 2;
+        let badgeY = y - 32;
+
+        if (badgeX < 4) badgeX = 4;
+        if (badgeX + badgeWidth > canvas.width - 4) badgeX = canvas.width - badgeWidth - 4;
+        if (badgeY < 4) badgeY = y + 16;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeStyle = mainColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(badgeX, badgeY, badgeWidth, badgeHeight, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(labelText, badgeX + 9, badgeY + 16);
+      });
+    }
+
+    // 6. Render results in sidebar list
+    function renderResults() {
+      resultsList.innerHTML = '';
+      countBadge.textContent = detections.length;
+
+      if (detections.length === 0) {
+        resultsList.innerHTML = `
+          <div class="empty-state">
+            Camera ke samne koi cheez layein (Phone, Bottle, Pen, Cup)...
+          </div>
+        `;
+        return;
+      }
+
+      detections.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        card.innerHTML = `
+          <div class="product-info">
+            <h3>${item.label}</h3>
+            <span class="coord">📍 Coordinates: [Y:${item.point[0]}, X:${item.point[1]}]</span>
+          </div>
+          <div class="point-dot"></div>
+        `;
+
+        card.addEventListener('mouseenter', () => drawDetections(idx));
+        card.addEventListener('mouseleave', () => drawDetections(-1));
+
+        resultsList.appendChild(card);
+      });
+    }
+  </script>
+</body>
+
+</html>

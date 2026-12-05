@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Multi-Model AI Studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .chat-container {
+      width: 100%;
+      max-width: 760px;
+      height: 90vh;
+      background: #1e293b;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      border: 1px solid #334155;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      padding: 14px 20px;
+      background: #0f172a;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-header h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background: #22c55e;
+      border-radius: 50%;
+    }
+
+    .model-selector-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .model-selector-wrapper label {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    .model-select {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #475569;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .model-select:focus {
+      border-color: #38bdf8;
+    }
+
+    .messages-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .message {
+      max-width: 82%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: #2563eb;
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.bot {
+      align-self: flex-start;
+      background: #334155;
+      color: #f1f5f9;
+      border-bottom-left-radius: 4px;
+    }
+
+    .message.system {
+      align-self: center;
+      background: #182234;
+      color: #94a3b8;
+      font-size: 0.8rem;
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid #334155;
+    }
+
+    .message img {
+      max-width: 100%;
+      max-height: 240px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .image-preview-container {
+      display: none;
+      padding: 8px 16px;
+      background: #182234;
+      border-top: 1px solid #334155;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .image-preview-container.active {
+      display: flex;
+    }
+
+    .image-preview-container img {
+      width: 48px;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #38bdf8;
+    }
+
+    .remove-image-btn {
+      background: #ef4444;
+      border: none;
+      color: #fff;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+
+    .input-area {
+      padding: 14px 16px;
+      background: #0f172a;
+      border-top: 1px solid #334155;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .attach-btn {
+      background: #334155;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      font-size: 1.2rem;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .attach-btn:hover {
+      background: #475569;
+    }
+
+    .input-area input[type="text"] {
+      flex: 1;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      outline: none;
+      font-size: 0.95rem;
+    }
+
+    .input-area input[type="text"]:focus {
+      border-color: #38bdf8;
+    }
+
+    .input-area button[type="submit"] {
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 600;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .input-area button[type="submit"]:hover {
+      background: #7dd3fc;
+    }
+
+    .input-area button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="chat-container">
+    <div class="chat-header">
+      <div class="header-left">
+        <h1><span class="status-badge"></span> Gemini Studio</h1>
+        <a href="/detector.html"
+          style="color: #38bdf8; text-decoration: none; font-size: 0.85rem; background: rgba(56,189,248,0.15); padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(56,189,248,0.3); margin-left: 8px;">📷
+          Camera Detector</a>
+        <a href="/robot.html"
+          style="color: #22c55e; text-decoration: none; font-size: 0.85rem; background: rgba(34,197,94,0.15); padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(34,197,94,0.3); margin-left: 6px;">🤖
+          Robot Arm Simulator ↗</a>
+        <a href="/rag.html"
+          style="color: #ec4899; text-decoration: none; font-size: 0.85rem; background: rgba(236,72,153,0.15); padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(236,72,153,0.3); margin-left: 6px;">📚
+          PDF RAG Engine ↗</a>
+      </div>
+      <div class="model-selector-wrapper">
+        <label for="model-select">Model:</label>
+        <select class="model-select" id="model-select">
+          <option value="gemini-3.5-flash-lite">⚡ Gemini 3.5 Flash Lite (Fast)</option>
+          <option value="gemini-3.8-flash">🧠 Gemini 3.8 Flash (Reasoning & Vision)</option>
+          <option value="gemini-3.1-flash-lite">🚀 Gemini 3.1 Flash Lite (Speed)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="messages-area" id="messages">
+      <div class="message bot">Hello! Main aapka Gemini AI Assistant hoon. Upar diye dropdown se aap model switch kar
+        sakte hain, text bhej sakte hain, ya image attach kar sakte hain!</div>
+    </div>
+
+    <!-- Image Preview Bar -->
+    <div class="image-preview-container" id="image-preview-bar">
+      <img id="preview-thumb" src="" alt="preview" />
+      <span style="font-size: 0.85rem; color: #94a3b8;" id="preview-filename">image.png</span>
+      <button type="button" class="remove-image-btn" id="remove-img-btn">✕</button>
+    </div>
+
+    <form class="input-area" id="chat-form">
+      <input type="file" id="file-input" accept="image/*" style="display: none;" />
+      <button type="button" class="attach-btn" id="attach-btn" title="Upload Image">📷</button>
+      <input type="text" id="user-input" placeholder="Type message or attach image..." autocomplete="off" />
+      <button type="submit" id="send-btn">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('user-input');
+    const fileInput = document.getElementById('file-input');
+    const attachBtn = document.getElementById('attach-btn');
+    const previewBar = document.getElementById('image-preview-bar');
+    const previewThumb = document.getElementById('preview-thumb');
+    const previewFilename = document.getElementById('preview-filename');
+    const removeImgBtn = document.getElementById('remove-img-btn');
+    const messages = document.getElementById('messages');
+    const sendBtn = document.getElementById('send-btn');
+    const modelSelect = document.getElementById('model-select');
+
+    let previousInteractionId = null;
+    let selectedImage = null; // { data: base64, mimeType, dataUrl }
+
+    // Fetch models on startup to populate dynamically if available
+    async function loadModels() {
+      try {
+        const res = await fetch('/api/models');
+        const data = await res.json();
+        if (data.models && data.models.length > 0) {
+          // Keep chat-capable models in dropdown
+          const chatModels = data.models.filter(m => !m.id.includes('embedding') && m.id !== 'aqa');
+          if (chatModels.length > 0) {
+            modelSelect.innerHTML = chatModels
+              .map(m => `<option value="${m.id}">${m.badge || ''} ${m.name}</option>`)
+              .join('');
+          }
+        }
+      } catch (e) {
+        // Fallback to static options already in HTML
+      }
+    }
+    loadModels();
+
+    // Model Change Alert
+    modelSelect.addEventListener('change', () => {
+      const selectedName = modelSelect.options[modelSelect.selectedIndex].text;
+      addSystemMessage(`Switched model to ${selectedName}`);
+    });
+
+    function addSystemMessage(text) {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = 'message system';
+      msgDiv.textContent = text;
+      messages.appendChild(msgDiv);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    // Trigger file chooser
+    attachBtn.addEventListener('click', () => fileInput.click());
+
+    // File selection
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        const base64Data = dataUrl.split(',')[1];
+        selectedImage = {
+          data: base64Data,
+          mimeType: file.type || 'image/jpeg',
+          dataUrl: dataUrl
+        };
+
+        previewThumb.src = dataUrl;
+        previewFilename.textContent = file.name;
+        previewBar.classList.add('active');
+        input.focus();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Remove selected image
+    removeImgBtn.addEventListener('click', () => {
+      selectedImage = null;
+      fileInput.value = '';
+      previewBar.classList.remove('active');
+    });
+
+    function addUserMessage(text, imageDataUrl) {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = 'message user';
+      if (imageDataUrl) {
+        const img = document.createElement('img');
+        img.src = imageDataUrl;
+        msgDiv.appendChild(img);
+      }
+      if (text) {
+        const span = document.createElement('span');
+        span.textContent = text;
+        msgDiv.appendChild(span);
+      }
+      messages.appendChild(msgDiv);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = input.value.trim();
+      if (!message && !selectedImage) return;
+
+      const currentImage = selectedImage;
+      const currentModel = modelSelect.value;
+
+      addUserMessage(message, currentImage ? currentImage.dataUrl : null);
+
+      input.value = '';
+      selectedImage = null;
+      fileInput.value = '';
+      previewBar.classList.remove('active');
+      sendBtn.disabled = true;
+
+      // Bot loading placeholder
+      const botDiv = document.createElement('div');
+      botDiv.className = 'message bot';
+      botDiv.textContent = 'Thinking...';
+      messages.appendChild(botDiv);
+      messages.scrollTop = messages.scrollHeight;
+
+      try {
+        const payload = {
+          message: message,
+          model: currentModel,
+          previousInteractionId: previousInteractionId
+        };
+        if (currentImage) {
+          payload.image = {
+            data: currentImage.data,
+            mimeType: currentImage.mimeType
+          };
+        }
+
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status);
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let botText = '';
+        botDiv.textContent = ''; // clear "Thinking..."
+
+        let buffer = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split('\n\n');
+          buffer = parts.pop();
+
+          for (const part of parts) {
+            const line = part.trim();
+            if (line.startsWith('data: ')) {
+              try {
+                const parsed = JSON.parse(line.slice(6));
+                if (parsed.text) {
+                  botText += parsed.text;
+                  botDiv.textContent = botText;
+                  messages.scrollTop = messages.scrollHeight;
+                }
+                if (parsed.interactionId) {
+                  previousInteractionId = parsed.interactionId;
+                }
+                if (parsed.error) {
+                  botDiv.textContent = 'Error: ' + parsed.error;
+                }
+              } catch (err) {
+                // Ignore chunk parse glitch
+              }
+            }
+          }
+        }
+      } catch (err) {
+        if (!botDiv.textContent) {
+          botDiv.textContent = 'Network error. Please try again.';
+        }
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    });
+  </script>
+</body>
+
+</html>
